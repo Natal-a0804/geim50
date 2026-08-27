@@ -1,0 +1,2800 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Слово-предложение — три этапа</title>
+    <style>
+        /* ===== CSS Variables — Стиль "Волшебная тетрадь" ===== */
+        :root {
+            --game-bg: #f5efe0;
+            --game-card: #ffffff;
+            --game-primary: #2c3e7a;
+            --game-accent: #e88d3b;
+            --game-text: #1e2a4a;
+            --game-success: #3ba86d;
+            --game-error: #d45a5a;
+            --game-muted: #b0a8a0;
+            --game-shadow: rgba(44, 62, 122, 0.15);
+            --game-border: #d4c9b0;
+            --game-notebook-line: #d4d0e0;
+            --game-star-gold: #f7c948;
+            --game-star-gray: #d0c8c0;
+            --font-heading: 'Comic Sans MS', 'Chalkboard SE', cursive, sans-serif;
+            --font-body: 'Segoe UI', 'Arial', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-height: 100vh;
+            background: var(--game-bg);
+            font-family: var(--font-body);
+            color: var(--game-text);
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 720px;
+            min-height: 100vh;
+            padding: 10px 12px 14px;
+            margin: 0 auto;
+            background: var(--game-bg);
+            background-image:
+                repeating-linear-gradient(transparent, transparent 27px, var(--game-notebook-line) 27px, var(--game-notebook-line) 28px),
+                repeating-linear-gradient(90deg, transparent, transparent 28px, rgba(200, 195, 210, 0.2) 28px, rgba(200, 195, 210, 0.2) 29px);
+            background-size: 100% 28px, 29px 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 0 40px rgba(44, 62, 122, 0.08);
+        }
+
+        #game-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 24px;
+            width: 4px;
+            height: 100%;
+            background: repeating-linear-gradient(to bottom,
+                    var(--game-error) 0px,
+                    var(--game-error) 4px,
+                    transparent 4px,
+                    transparent 12px);
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 640px;
+            animation: fadeIn 0.4s ease;
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            padding: 6px 0 8px;
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            0% {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== START SCREEN ===== */
+        #start-screen .game-title {
+            font-family: var(--font-heading);
+            font-size: clamp(2.2rem, 10vw, 3.6rem);
+            color: var(--game-primary);
+            text-align: center;
+            margin-top: 12px;
+            margin-bottom: 4px;
+            text-shadow: 4px 4px 0 rgba(232, 141, 59, 0.25);
+            letter-spacing: 2px;
+            line-height: 1.2;
+        }
+        #start-screen .game-subtitle {
+            font-size: clamp(1.1rem, 4vw, 1.5rem);
+            color: var(--game-accent);
+            text-align: center;
+            font-weight: 600;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .character-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 4px 0 6px;
+            width: 100%;
+        }
+
+        .character-img {
+            width: clamp(110px, 35vw, 180px);
+            height: auto;
+            border-radius: 50%;
+            border: 4px solid var(--game-primary);
+            box-shadow: 0 8px 24px var(--game-shadow);
+            background: #fff;
+            padding: 6px;
+            object-fit: cover;
+            transition: transform 0.3s;
+        }
+        .character-img:hover {
+            transform: scale(1.03);
+        }
+
+        .speech-bubble {
+            background: #fff;
+            border-radius: 20px 20px 20px 4px;
+            padding: 12px 16px;
+            max-width: 90%;
+            margin: 6px 0 6px;
+            box-shadow: 0 4px 16px var(--game-shadow);
+            border: 2px solid var(--game-border);
+            position: relative;
+            font-size: clamp(0.9rem, 3vw, 1.15rem);
+            text-align: center;
+            font-weight: 500;
+            color: var(--game-text);
+            line-height: 1.3;
+        }
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -14px;
+            left: 24px;
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-top: 16px solid #fff;
+            filter: drop-shadow(0 2px 2px var(--game-shadow));
+        }
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -18px;
+            left: 22px;
+            width: 0;
+            height: 0;
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            border-top: 18px solid var(--game-border);
+            z-index: -1;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 14px 32px;
+            font-size: clamp(1.1rem, 4vw, 1.5rem);
+            font-weight: 700;
+            font-family: var(--font-heading);
+            border: none;
+            border-radius: 60px;
+            background: var(--game-primary);
+            color: #fff;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #1a264a, 0 8px 24px rgba(44, 62, 122, 0.25);
+            transition: all 0.08s linear;
+            touch-action: manipulation;
+            user-select: none;
+            text-align: center;
+            letter-spacing: 0.5px;
+            margin: 4px 0;
+        }
+        .btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 1px 0 #1a264a, 0 4px 12px rgba(44, 62, 122, 0.2);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            transform: translateY(3px);
+            box-shadow: 0 3px 0 #1a264a;
+            pointer-events: none;
+            filter: grayscale(0.3);
+        }
+        .btn-accent {
+            background: var(--game-accent);
+            box-shadow: 0 6px 0 #b86d2a, 0 8px 24px rgba(232, 141, 59, 0.3);
+        }
+        .btn-accent:active {
+            box-shadow: 0 1px 0 #b86d2a, 0 4px 12px rgba(232, 141, 59, 0.2);
+        }
+        .btn-success {
+            background: var(--game-success);
+            box-shadow: 0 6px 0 #2a7a4e, 0 8px 24px rgba(59, 168, 109, 0.3);
+        }
+        .btn-success:active {
+            box-shadow: 0 1px 0 #2a7a4e, 0 4px 12px rgba(59, 168, 109, 0.2);
+        }
+        .btn-sm {
+            padding: 10px 22px;
+            font-size: clamp(0.9rem, 2.8vw, 1.1rem);
+        }
+
+        /* ===== LEVEL SELECT ===== */
+        .level-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 100%;
+            max-width: 420px;
+            margin: 8px 0 10px;
+        }
+        .level-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            background: var(--game-card);
+            border-radius: 20px;
+            box-shadow: 0 4px 16px var(--game-shadow);
+            border: 3px solid var(--game-border);
+            transition: all 0.2s;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .level-card.locked {
+            opacity: 0.6;
+            filter: grayscale(0.5);
+            pointer-events: none;
+            cursor: default;
+        }
+        .level-card.unlocked {
+            border-color: var(--game-primary);
+        }
+        .level-card.unlocked:hover {
+            transform: scale(1.02);
+            box-shadow: 0 6px 24px var(--game-shadow);
+        }
+        .level-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .level-name {
+            font-size: clamp(1.1rem, 4vw, 1.4rem);
+            font-weight: 700;
+            color: var(--game-primary);
+            font-family: var(--font-heading);
+        }
+        .level-desc {
+            font-size: clamp(0.8rem, 2.5vw, 0.95rem);
+            color: var(--game-muted);
+        }
+        .level-stars {
+            display: flex;
+            gap: 6px;
+            font-size: 1.6rem;
+            line-height: 1;
+        }
+        .level-stars .star {
+            color: var(--game-star-gray);
+            transition: color 0.3s;
+        }
+        .level-stars .star.filled {
+            color: var(--game-star-gold);
+        }
+        .level-lock {
+            font-size: 1.6rem;
+            opacity: 0.6;
+        }
+
+        /* ===== TOP BAR (shared) ===== */
+        .top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 4px 2px 6px;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .progress-wrap {
+            flex: 2;
+            min-width: 80px;
+        }
+        .progress-track {
+            width: 100%;
+            height: 12px;
+            background: #e8e2d8;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 2px solid var(--game-border);
+            position: relative;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--game-accent), var(--game-primary));
+            border-radius: 20px;
+            transition: width 0.6s ease;
+        }
+        .counter-wrap {
+            display: flex;
+            gap: 8px;
+            font-size: clamp(0.7rem, 2.2vw, 0.9rem);
+            font-weight: 600;
+            color: var(--game-text);
+            background: rgba(255, 255, 255, 0.7);
+            padding: 4px 10px;
+            border-radius: 40px;
+            border: 2px solid var(--game-border);
+            white-space: nowrap;
+            flex-wrap: wrap;
+        }
+        .counter-wrap span {
+            display: inline-block;
+        }
+        .timer-wrap {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            font-weight: 700;
+            color: var(--game-primary);
+            background: rgba(255, 255, 255, 0.7);
+            padding: 2px 10px 2px 6px;
+            border-radius: 40px;
+            border: 2px solid var(--game-border);
+        }
+        .timer-wrap .timer-icon {
+            font-size: 1.1rem;
+        }
+        .timer-wrap.warning {
+            color: var(--game-error);
+            border-color: var(--game-error);
+            animation: pulseTimer 1s infinite;
+        }
+        @keyframes pulseTimer {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        /* ===== QUESTION CARD (викторина) ===== */
+        .question-card {
+            width: 100%;
+            background: var(--game-card);
+            border-radius: 24px;
+            padding: 16px 16px 14px;
+            box-shadow: 0 6px 28px var(--game-shadow);
+            border: 3px solid var(--game-border);
+            margin: 4px 0 8px;
+            position: relative;
+        }
+        .question-number {
+            font-size: clamp(0.8rem, 2.5vw, 0.95rem);
+            color: var(--game-muted);
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .question-text {
+            font-size: clamp(1.2rem, 4.2vw, 1.7rem);
+            font-weight: 700;
+            color: var(--game-text);
+            line-height: 1.3;
+            font-family: var(--font-heading);
+            margin-bottom: 12px;
+        }
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        @media (max-width: 460px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .option-btn {
+            padding: 12px 10px;
+            font-size: clamp(0.9rem, 3vw, 1.1rem);
+            font-weight: 600;
+            border-radius: 16px;
+            border: 3px solid var(--game-border);
+            background: #faf8f4;
+            cursor: pointer;
+            transition: all 0.12s;
+            touch-action: manipulation;
+            text-align: center;
+            color: var(--game-text);
+            font-family: var(--font-body);
+            line-height: 1.2;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 0 var(--game-border);
+        }
+        .option-btn:active {
+            transform: scale(0.97);
+        }
+        .option-btn.selected-correct {
+            border-color: var(--game-success);
+            background: #e6f5ed;
+            box-shadow: 0 0 0 4px rgba(59, 168, 109, 0.2);
+        }
+        .option-btn.selected-correct::after {
+            content: ' ✓';
+            color: var(--game-success);
+            font-weight: 900;
+        }
+        .option-btn.selected-wrong {
+            border-color: var(--game-error);
+            background: #f8e6e6;
+            box-shadow: 0 0 0 4px rgba(212, 90, 90, 0.2);
+            animation: shake 0.4s ease;
+        }
+        .option-btn.selected-wrong::after {
+            content: ' ✗';
+            color: var(--game-error);
+            font-weight: 900;
+        }
+        .option-btn.show-correct {
+            border-color: var(--game-success);
+            background: #e6f5ed;
+            box-shadow: 0 0 0 4px rgba(59, 168, 109, 0.15);
+        }
+        .option-btn.show-correct::after {
+            content: ' ✓';
+            color: var(--game-success);
+            font-weight: 900;
+        }
+        .option-btn.disabled {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            20% {
+                transform: translateX(-10px);
+            }
+            40% {
+                transform: translateX(10px);
+            }
+            60% {
+                transform: translateX(-6px);
+            }
+            80% {
+                transform: translateX(6px);
+            }
+        }
+
+        /* ===== BUILD SCREEN ===== */
+        .build-area {
+            width: 100%;
+            background: var(--game-card);
+            border-radius: 24px;
+            padding: 16px 14px 14px;
+            box-shadow: 0 6px 28px var(--game-shadow);
+            border: 3px solid var(--game-border);
+            margin: 4px 0 8px;
+        }
+        .build-prompt {
+            font-size: clamp(1rem, 3.2vw, 1.3rem);
+            font-weight: 600;
+            margin-bottom: 8px;
+            text-align: center;
+            color: var(--game-primary);
+            font-family: var(--font-heading);
+        }
+        .build-sentence {
+            min-height: 50px;
+            background: #faf8f4;
+            border-radius: 16px;
+            border: 3px dashed var(--game-border);
+            padding: 10px 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 10px;
+            margin-bottom: 12px;
+            font-size: clamp(1.1rem, 3.8vw, 1.5rem);
+            font-weight: 600;
+            color: var(--game-text);
+            transition: border-color 0.2s;
+        }
+        .build-sentence .word-slot {
+            background: #e8e2d8;
+            padding: 4px 10px;
+            border-radius: 10px;
+            color: var(--game-primary);
+            font-weight: 700;
+        }
+        .build-sentence .word-slot.correct {
+            background: var(--game-success);
+            color: #fff;
+        }
+        .build-sentence .word-slot.wrong {
+            background: var(--game-error);
+            color: #fff;
+        }
+        .build-words {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 0 12px;
+        }
+        .build-word-btn {
+            padding: 10px 16px;
+            font-size: clamp(1.1rem, 3.8vw, 1.4rem);
+            font-weight: 700;
+            border-radius: 16px;
+            border: 3px solid var(--game-border);
+            background: #faf8f4;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.1s;
+            color: var(--game-text);
+            font-family: var(--font-body);
+            box-shadow: 0 2px 0 var(--game-border);
+            min-width: 50px;
+        }
+        .build-word-btn:active {
+            transform: scale(0.95);
+        }
+        .build-word-btn.used {
+            opacity: 0.3;
+            pointer-events: none;
+            transform: scale(0.9);
+        }
+        .build-word-btn.correct-highlight {
+            border-color: var(--game-success);
+            background: #e6f5ed;
+        }
+        .build-word-btn.wrong-highlight {
+            border-color: var(--game-error);
+            background: #f8e6e6;
+        }
+        .build-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 6px 0 4px;
+            flex-wrap: wrap;
+        }
+        .build-controls .btn-sm {
+            padding: 8px 18px;
+            font-size: clamp(0.8rem, 2.6vw, 1rem);
+        }
+        .build-controls .btn-outline {
+            background: transparent;
+            color: var(--game-primary);
+            border: 3px solid var(--game-primary);
+            box-shadow: none;
+        }
+        .build-controls .btn-outline:active {
+            transform: translateY(2px);
+        }
+        .build-controls .btn-check {
+            background: var(--game-success);
+            box-shadow: 0 4px 0 #2a7a4e;
+            color: #fff;
+        }
+        .build-controls .btn-check:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #2a7a4e;
+        }
+        .build-controls .btn-check:disabled {
+            opacity: 0.5;
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #2a7a4e;
+            pointer-events: none;
+        }
+
+        /* ===== TABLE SCREEN — УМЕНЬШЕННЫЕ ЭЛЕМЕНТЫ ===== */
+        .table-area {
+            width: 100%;
+            background: var(--game-card);
+            border-radius: 16px;
+            padding: 6px 4px 6px;
+            box-shadow: 0 4px 16px var(--game-shadow);
+            border: 2px solid var(--game-border);
+            margin: 2px 0 4px;
+        }
+        .table-prompt {
+            font-size: clamp(0.6rem, 1.8vw, 0.8rem);
+            font-weight: 600;
+            margin-bottom: 2px;
+            text-align: center;
+            color: var(--game-primary);
+            font-family: var(--font-heading);
+        }
+        .table-sample {
+            margin-bottom: 4px;
+        }
+        .table-sample .table-grid {
+            border: 2px solid var(--game-accent);
+            border-radius: 8px;
+            padding: 2px;
+            background: #faf8f4;
+        }
+        .table-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2px;
+            max-width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .table-cell {
+            aspect-ratio: 1 / 1;
+            background: #faf8f4;
+            border: 1px solid var(--game-border);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(0.6rem, 2vw, 1rem);
+            font-weight: 700;
+            color: var(--game-text);
+            transition: all 0.1s;
+            cursor: pointer;
+            touch-action: manipulation;
+            min-height: 18px;
+        }
+        .table-cell.filled {
+            background: #e8f0fe;
+            border-color: var(--game-primary);
+        }
+        .table-cell.empty {
+            background: #fff5e6;
+            border-style: dashed;
+            border-color: var(--game-muted);
+        }
+        .table-cell.empty:hover {
+            border-color: var(--game-accent);
+        }
+        .table-cell .vowel {
+            color: #d45a5a;
+        }
+        .table-cell .consonant {
+            color: #2c3e7a;
+        }
+        .table-cell.selected {
+            border-color: var(--game-accent);
+            box-shadow: 0 0 0 2px rgba(232, 141, 59, 0.3);
+        }
+        .table-cell.correct {
+            border-color: var(--game-success);
+            background: #e6f5ed;
+        }
+        .table-cell.wrong {
+            border-color: var(--game-error);
+            background: #f8e6e6;
+        }
+        .table-sample .table-cell {
+            cursor: default;
+            background: #f0ecf0;
+            min-height: 18px;
+        }
+        .table-bank {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 3px;
+            margin: 4px 0 3px;
+        }
+        .table-bank .letter-btn {
+            padding: 2px 4px;
+            font-size: clamp(0.5rem, 1.6vw, 0.8rem);
+            font-weight: 700;
+            border-radius: 6px;
+            border: 1px solid var(--game-border);
+            background: #faf8f4;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.1s;
+            color: var(--game-text);
+            min-width: 16px;
+            text-align: center;
+        }
+        .table-bank .letter-btn:active {
+            transform: scale(0.92);
+        }
+        .table-bank .letter-btn.active {
+            border-color: var(--game-accent);
+            background: #fff0e0;
+            box-shadow: 0 0 0 2px rgba(232, 141, 59, 0.2);
+        }
+        .table-bank .letter-btn.used {
+            opacity: 0.3;
+            pointer-events: none;
+            transform: scale(0.9);
+        }
+        .table-bank .letter-btn.vowel {
+            color: #d45a5a;
+        }
+        .table-bank .letter-btn.consonant {
+            color: #2c3e7a;
+        }
+        .table-controls {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin: 2px 0 4px;
+        }
+        .table-controls .btn-sm {
+            padding: 4px 12px;
+            font-size: clamp(0.5rem, 1.6vw, 0.75rem);
+            border-radius: 12px;
+            border: 2px solid var(--game-primary);
+            background: transparent;
+            color: var(--game-primary);
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .table-controls .btn-sm:active {
+            transform: scale(0.95);
+        }
+
+        /* ===== FEEDBACK ROW (shared) ===== */
+        .feedback-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 6px;
+            margin: 2px 0 2px;
+            flex-wrap: wrap;
+        }
+        .feedback-msg {
+            flex: 1;
+            font-size: clamp(0.75rem, 2.4vw, 0.95rem);
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.7);
+            border: 2px solid var(--game-border);
+            min-height: 32px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .feedback-msg .fb-icon {
+            font-size: 1rem;
+        }
+        .feedback-msg.correct {
+            border-color: var(--game-success);
+            background: #e6f5ed;
+        }
+        .feedback-msg.wrong {
+            border-color: var(--game-error);
+            background: #f8e6e6;
+        }
+        .btn-next {
+            padding: 6px 16px;
+            font-size: clamp(0.75rem, 2.4vw, 0.95rem);
+            border-radius: 40px;
+            background: var(--game-primary);
+            color: #fff;
+            border: none;
+            font-weight: 700;
+            font-family: var(--font-heading);
+            cursor: pointer;
+            box-shadow: 0 3px 0 #1a264a, 0 4px 12px rgba(44, 62, 122, 0.2);
+            transition: all 0.08s linear;
+            touch-action: manipulation;
+            white-space: nowrap;
+        }
+        .btn-next:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #1a264a;
+        }
+        .btn-next:disabled {
+            opacity: 0.4;
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #1a264a;
+            pointer-events: none;
+            cursor: default;
+        }
+
+        /* ===== FINAL SCREEN ===== */
+        .final-image {
+            width: 100%;
+            max-width: 300px;
+            border-radius: 20px;
+            border: 4px solid var(--game-primary);
+            box-shadow: 0 8px 32px var(--game-shadow);
+            margin: 4px 0 6px;
+            background: #fff;
+            padding: 4px;
+        }
+        .final-image img {
+            width: 100%;
+            height: auto;
+            border-radius: 14px;
+            display: block;
+        }
+        .final-title {
+            font-family: var(--font-heading);
+            font-size: clamp(1.6rem, 6vw, 2.4rem);
+            color: var(--game-primary);
+            text-align: center;
+            margin: 4px 0 2px;
+        }
+        .final-stats {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px 16px;
+            font-size: clamp(0.8rem, 2.4vw, 1rem);
+            font-weight: 600;
+            margin: 4px 0 6px;
+        }
+        .final-stats span {
+            background: rgba(255, 255, 255, 0.7);
+            padding: 4px 12px;
+            border-radius: 30px;
+            border: 2px solid var(--game-border);
+        }
+        .final-stars {
+            font-size: clamp(1.8rem, 6vw, 2.8rem);
+            display: flex;
+            gap: 4px;
+            margin: 2px 0 4px;
+        }
+        .final-stars .star {
+            color: var(--game-star-gray);
+            transition: color 0.5s;
+        }
+        .final-stars .star.filled {
+            color: var(--game-star-gold);
+        }
+        .final-msg {
+            font-size: clamp(0.8rem, 2.4vw, 1rem);
+            text-align: center;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 16px;
+            border: 2px solid var(--game-border);
+            max-width: 100%;
+            margin: 4px 0 6px;
+            line-height: 1.3;
+        }
+        .final-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            margin: 4px 0 2px;
+        }
+        .error-list {
+            width: 100%;
+            max-height: 120px;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 12px;
+            padding: 8px 12px;
+            border: 2px solid var(--game-border);
+            font-size: clamp(0.7rem, 2vw, 0.85rem);
+            margin: 4px 0 4px;
+            display: none;
+        }
+        .error-list.show {
+            display: block;
+        }
+        .error-list li {
+            padding: 3px 0;
+            border-bottom: 1px solid var(--game-border);
+            list-style: none;
+            display: flex;
+            gap: 4px;
+            align-items: baseline;
+        }
+        .error-list li:last-child {
+            border-bottom: none;
+        }
+        .error-list .q-text {
+            font-weight: 600;
+        }
+        .error-list .correct-a {
+            color: var(--game-success);
+            font-weight: 600;
+        }
+        .error-list .user-a {
+            color: var(--game-error);
+            font-weight: 600;
+        }
+
+        /* ===== CONFETTI ===== */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 500px) {
+            #game-container {
+                padding: 6px 6px 8px;
+                min-height: 100vh;
+            }
+            #game-container::before {
+                left: 8px;
+            }
+            .top-bar {
+                gap: 3px;
+            }
+            .counter-wrap {
+                padding: 2px 6px;
+                font-size: 0.6rem;
+                gap: 3px;
+            }
+            .timer-wrap {
+                padding: 2px 6px 2px 4px;
+                font-size: 0.8rem;
+            }
+            .question-card,
+            .build-area,
+            .table-area {
+                padding: 8px 6px 6px;
+            }
+            .option-btn {
+                padding: 8px 6px;
+                min-height: 36px;
+                font-size: 0.75rem;
+            }
+            .build-word-btn {
+                padding: 6px 10px;
+                font-size: 0.9rem;
+            }
+            .build-sentence {
+                font-size: 0.9rem;
+                min-height: 36px;
+            }
+            .table-grid {
+                max-width: 160px;
+                gap: 1px;
+            }
+            .table-cell {
+                min-height: 14px;
+                font-size: 0.5rem;
+            }
+            .table-bank .letter-btn {
+                padding: 1px 3px;
+                font-size: 0.45rem;
+                min-width: 12px;
+            }
+            .speech-bubble {
+                padding: 6px 10px;
+                font-size: 0.75rem;
+            }
+            .btn {
+                padding: 10px 18px;
+                font-size: 0.9rem;
+            }
+            .feedback-msg {
+                font-size: 0.7rem;
+                padding: 4px 8px;
+                min-height: 28px;
+            }
+            .btn-next {
+                padding: 6px 12px;
+                font-size: 0.7rem;
+            }
+            .level-card {
+                padding: 10px 12px;
+            }
+            .final-stars {
+                font-size: 1.6rem;
+            }
+            .final-image {
+                max-width: 200px;
+            }
+            .table-controls .btn-sm {
+                padding: 2px 8px;
+                font-size: 0.5rem;
+            }
+            .table-prompt {
+                font-size: 0.55rem;
+            }
+        }
+        @media (max-width: 380px) {
+            .options-grid {
+                gap: 3px;
+            }
+            .option-btn {
+                font-size: 0.65rem;
+                padding: 6px 4px;
+                min-height: 30px;
+            }
+            .question-text {
+                font-size: 0.9rem;
+            }
+            .build-word-btn {
+                font-size: 0.75rem;
+                padding: 4px 8px;
+            }
+            .build-sentence {
+                font-size: 0.75rem;
+                min-height: 30px;
+            }
+            .table-grid {
+                max-width: 130px;
+            }
+            .table-cell {
+                min-height: 12px;
+                font-size: 0.4rem;
+            }
+            .table-bank .letter-btn {
+                padding: 1px 2px;
+                font-size: 0.4rem;
+                min-width: 10px;
+            }
+            .counter-wrap {
+                font-size: 0.5rem;
+                padding: 1px 4px;
+            }
+            .timer-wrap {
+                font-size: 0.7rem;
+                padding: 1px 4px 1px 2px;
+            }
+            .btn {
+                padding: 8px 14px;
+                font-size: 0.8rem;
+            }
+        }
+        ::-webkit-scrollbar {
+            width: 3px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--game-bg);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--game-muted);
+            border-radius: 6px;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+        .mt-1 {
+            margin-top: 4px;
+        }
+        .mb-1 {
+            margin-bottom: 4px;
+        }
+        .w-full {
+            width: 100%;
+        }
+        .flex-center {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .gap-1 {
+            gap: 4px;
+        }
+        .gap-2 {
+            gap: 8px;
+        }
+        .flex-wrap {
+            flex-wrap: wrap;
+        }
+        .relative {
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== CONFETTI CANVAS ===== -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- ===== GAME CONTAINER ===== -->
+    <div id="game-container">
+
+        <!-- ===== START SCREEN ===== -->
+        <div id="start-screen" class="screen active">
+            <h1 class="game-title">📖 Слово-предложение</h1>
+            <p class="game-subtitle">⭐ Три этапа — викторина, сборка, таблица ⭐</p>
+            <div class="character-wrapper">
+                <img class="character-img" src="https://r2.syntx.ai/user_1804534798/uploaded/6606772e151383e602429862df193ec6_8a019c66-d680-4d10-bdda-6f59250054ee_250.jpg" alt="Яша" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22200%22%3E%3Ccircle cx=%22100%22 cy=%22100%22 r=%2290%22 fill=%22%232c3e7a%22/%3E%3Ccircle cx=%2270%22 cy=%2280%22 r=%2212%22 fill=%22%23fff%22/%3E%3Ccircle cx=%22130%22 cy=%2280%22 r=%2212%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2270%22 cy=%2280%22 r=%225%22 fill=%22%231e2a4a%22/%3E%3Ccircle cx=%22130%22 cy=%2280%22 r=%225%22 fill=%22%231e2a4a%22/%3E%3Cpath d=%22M70 130 Q100 155 130 130%22 stroke=%22%23fff%22 stroke-width=%226%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E'">
+                <div class="speech-bubble" id="start-bubble">
+                    Привет! Я Яша. Пройди три этапа: викторина, сборка и таблица букв! 🎈
+                </div>
+            </div>
+            <button class="btn btn-accent" id="btn-start">🚀 Начать</button>
+        </div>
+
+        <!-- ===== LEVEL SELECT ===== -->
+        <div id="level-screen" class="screen">
+            <h2 class="game-title" style="font-size:clamp(1.6rem,6vw,2.4rem);margin-top:0;">🗺️ Выбери уровень викторины</h2>
+            <div class="level-grid" id="level-grid"></div>
+            <button class="btn btn-sm" id="btn-back-levels" style="margin-top:4px;">⬅ Назад</button>
+        </div>
+
+        <!-- ===== GAME SCREEN (викторина) ===== -->
+        <div id="game-screen" class="screen">
+            <div class="top-bar">
+                <div class="progress-wrap">
+                    <div class="progress-track">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+                <div class="counter-wrap" id="counter-wrap">
+                    <span>Выполнено: <strong id="done-count">0</strong></span>
+                    <span>|</span>
+                    <span>Осталось: <strong id="left-count">5</strong></span>
+                </div>
+                <div class="timer-wrap" id="timer-wrap">
+                    <span class="timer-icon">⏱</span>
+                    <span id="timer-display">30</span>
+                </div>
+            </div>
+            <div class="question-card">
+                <div class="question-number" id="q-number">Вопрос 1 из 5</div>
+                <div class="question-text" id="q-text">Загрузка...</div>
+                <div class="options-grid" id="options-grid"></div>
+            </div>
+            <div class="feedback-row">
+                <div class="feedback-msg" id="feedback-msg">
+                    <span class="fb-icon">💬</span>
+                    <span id="feedback-text">Выбери ответ!</span>
+                </div>
+                <button class="btn-next" id="btn-next" disabled>Дальше →</button>
+            </div>
+            <div class="character-wrapper" style="flex-direction:row;gap:8px;margin:2px 0 0;align-items:center;width:100%;">
+                <img class="character-img" style="width:clamp(40px,10vw,60px);border-width:2px;padding:2px;flex-shrink:0;" src="https://r2.syntx.ai/user_1804534798/uploaded/6606772e151383e602429862df193ec6_8a019c66-d680-4d10-bdda-6f59250054ee_250.jpg" alt="Яша" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22%3E%3Ccircle cx=%2240%22 cy=%2240%22 r=%2236%22 fill=%22%232c3e7a%22/%3E%3Ccircle cx=%2228%22 cy=%2232%22 r=%225%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2252%22 cy=%2232%22 r=%225%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2228%22 cy=%2232%22 r=%222%22 fill=%22%231e2a4a%22/%3E%3Ccircle cx=%2252%22 cy=%2232%22 r=%222%22 fill=%22%231e2a4a%22/%3E%3Cpath d=%22M28 50 Q40 58 52 50%22 stroke=%22%23fff%22 stroke-width=%223%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E'">
+                <div class="speech-bubble" style="flex:1;padding:8px 12px;font-size:clamp(0.8rem,2.6vw,0.95rem);margin:0;" id="game-bubble">
+                    👋 Давай учиться!
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== BUILD SCREEN (составление) ===== -->
+        <div id="build-screen" class="screen">
+            <div class="top-bar">
+                <div class="progress-wrap">
+                    <div class="progress-track">
+                        <div class="progress-fill" id="build-progress-fill"></div>
+                    </div>
+                </div>
+                <div class="counter-wrap" id="build-counter-wrap">
+                    <span>Выполнено: <strong id="build-done">0</strong></span>
+                    <span>|</span>
+                    <span>Осталось: <strong id="build-left">5</strong></span>
+                </div>
+                <div class="timer-wrap" id="build-timer-wrap">
+                    <span class="timer-icon">⏱</span>
+                    <span id="build-timer-display">30</span>
+                </div>
+            </div>
+            <div class="build-area">
+                <div class="build-prompt">📝 Составь предложение, нажимая слова по порядку</div>
+                <div class="build-sentence" id="build-sentence">
+                    <span style="color:var(--game-muted);font-weight:400;">👆 нажми на слова ниже</span>
+                </div>
+                <div class="build-words" id="build-words"></div>
+                <div class="build-controls">
+                    <button class="btn-sm btn-outline" id="build-undo">↩ Назад</button>
+                    <button class="btn-sm btn-check" id="build-check" disabled>✅ Проверить</button>
+                </div>
+            </div>
+            <div class="feedback-row">
+                <div class="feedback-msg" id="build-feedback-msg">
+                    <span class="fb-icon">💬</span>
+                    <span id="build-feedback-text">Собери предложение!</span>
+                </div>
+                <button class="btn-next" id="build-next" disabled>Дальше →</button>
+            </div>
+            <div class="character-wrapper" style="flex-direction:row;gap:8px;margin:2px 0 0;align-items:center;width:100%;">
+                <img class="character-img" style="width:clamp(40px,10vw,60px);border-width:2px;padding:2px;flex-shrink:0;" src="https://r2.syntx.ai/user_1804534798/uploaded/6606772e151383e602429862df193ec6_8a019c66-d680-4d10-bdda-6f59250054ee_250.jpg" alt="Яша" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22%3E%3Ccircle cx=%2240%22 cy=%2240%22 r=%2236%22 fill=%22%232c3e7a%22/%3E%3Ccircle cx=%2228%22 cy=%2232%22 r=%225%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2252%22 cy=%2232%22 r=%225%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2228%22 cy=%2232%22 r=%222%22 fill=%22%231e2a4a%22/%3E%3Ccircle cx=%2252%22 cy=%2232%22 r=%222%22 fill=%22%231e2a4a%22/%3E%3Cpath d=%22M28 50 Q40 58 52 50%22 stroke=%22%23fff%22 stroke-width=%223%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E'">
+                <div class="speech-bubble" style="flex:1;padding:8px 12px;font-size:clamp(0.8rem,2.6vw,0.95rem);margin:0;" id="build-bubble">
+                    🧩 Нажимай слова по порядку!
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== TABLE SCREEN (буквы) ===== -->
+        <div id="table-screen" class="screen">
+            <div class="top-bar">
+                <div class="progress-wrap">
+                    <div class="progress-track">
+                        <div class="progress-fill" id="table-progress-fill"></div>
+                    </div>
+                </div>
+                <div class="counter-wrap" id="table-counter-wrap">
+                    <span>Заполнено: <strong id="table-filled">0</strong></span>
+                    <span>|</span>
+                    <span>Всего: <strong id="table-total">16</strong></span>
+                </div>
+                <div class="timer-wrap" id="table-timer-wrap">
+                    <span class="timer-icon">⏱</span>
+                    <span id="table-timer-display">60</span>
+                </div>
+            </div>
+            <div class="table-area">
+                <div class="table-prompt">🔤 Образец</div>
+                <div class="table-sample">
+                    <div class="table-grid" id="table-sample-grid"></div>
+                </div>
+                <div class="table-prompt" style="margin-top:2px;">⬇ Твоя таблица</div>
+                <div class="table-grid" id="table-grid"></div>
+                <div class="table-bank" id="table-bank"></div>
+                <div class="table-controls">
+                    <button class="btn-sm" id="table-clear">↩ Очистить выбор</button>
+                </div>
+            </div>
+            <div class="feedback-row">
+                <div class="feedback-msg" id="table-feedback-msg">
+                    <span class="fb-icon">💬</span>
+                    <span id="table-feedback-text">Выбери букву и нажми на ячейку</span>
+                </div>
+                <button class="btn-next" id="table-next" disabled>Дальше →</button>
+            </div>
+            <div class="character-wrapper" style="flex-direction:row;gap:8px;margin:2px 0 0;align-items:center;width:100%;">
+                <img class="character-img" style="width:clamp(40px,10vw,60px);border-width:2px;padding:2px;flex-shrink:0;" src="https://r2.syntx.ai/user_1804534798/uploaded/6606772e151383e602429862df193ec6_8a019c66-d680-4d10-bdda-6f59250054ee_250.jpg" alt="Яша" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22%3E%3Ccircle cx=%2240%22 cy=%2240%22 r=%2236%22 fill=%22%232c3e7a%22/%3E%3Ccircle cx=%2228%22 cy=%2232%22 r=%225%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2252%22 cy=%2232%22 r=%225%22 fill=%22%23fff%22/%3E%3Ccircle cx=%2228%22 cy=%2232%22 r=%222%22 fill=%22%231e2a4a%22/%3E%3Ccircle cx=%2252%22 cy=%2232%22 r=%222%22 fill=%22%231e2a4a%22/%3E%3Cpath d=%22M28 50 Q40 58 52 50%22 stroke=%22%23fff%22 stroke-width=%223%22 fill=%22none%22 stroke-linecap=%22round%22/%3E%3C/svg%3E'">
+                <div class="speech-bubble" style="flex:1;padding:8px 12px;font-size:clamp(0.8rem,2.6vw,0.95rem);margin:0;" id="table-bubble">
+                    🔤 Смотри на образец и заполняй свою таблицу!
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== FINAL SCREEN (общий) ===== -->
+        <div id="final-screen" class="screen">
+            <div class="final-image">
+                <img src="https://r2.syntx.ai/user_4408218137954426556/generated/167fbe7de8006e2a273d53df6e5b4d6d_9f7547b7-05e0-4f86-a295-e41a73a370fb_250.jpg" alt="Миссия выполнена!" loading="lazy" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22300%22%3E%3Crect width=%22400%22 height=%22300%22 fill=%22%23f5efe0%22 rx=%2224%22/%3E%3Ctext x=%22200%22 y=%22140%22 text-anchor=%22middle%22 font-size=%2248%22 font-family=%22Comic Sans MS,cursive%22 fill=%22%232c3e7a%22%3E🎉%3C/text%3E%3Ctext x=%22200%22 y=%22200%22 text-anchor=%22middle%22 font-size=%2232%22 font-family=%22Comic Sans MS,cursive%22 fill=%22%232c3e7a%22%3EМиссия выполнена!%3C/text%3E%3C/svg%3E'">
+            </div>
+            <h2 class="final-title" id="final-title">🎉 Миссия выполнена!</h2>
+            <div class="final-stars" id="final-stars"></div>
+            <div class="final-stats" id="final-stats"></div>
+            <div class="final-msg" id="final-msg">Ты молодец! 💪</div>
+            <div class="error-list" id="final-error-list"></div>
+            <div class="final-buttons" id="final-buttons">
+                <button class="btn btn-accent btn-sm" id="btn-retry">🔄 Играть снова</button>
+                <button class="btn btn-sm" id="btn-errors">📝 Посмотреть ошибки</button>
+                <button class="btn btn-sm" id="btn-to-build" style="display:none;background:var(--game-success);box-shadow:0 4px 0 #2a7a4e;">🧩 Составить предложения</button>
+                <button class="btn btn-sm" id="btn-to-table" style="display:none;background:var(--game-accent);box-shadow:0 4px 0 #b86d2a;">🔤 Таблица букв</button>
+            </div>
+            <button class="btn btn-sm" id="btn-back-final" style="margin-top:4px;background:var(--game-muted);box-shadow:0 4px 0 #8a8280;">⬅ На уровень</button>
+        </div>
+
+    </div>
+
+    <script>
+        // ============================================================
+        //  DATA — ВИКТОРИНА (3 уровня)
+        // ============================================================
+        const LEVELS = [{
+            id: 1,
+            name: '🌟 Лёгкий',
+            desc: 'Самые простые вопросы',
+            timeLimit: 30,
+            questions: [{
+                q: 'Что такое слово?',
+                options: ['Одна буква', 'Часть речи, которая называет предмет, признак или действие',
+                    'Несколько предложений', 'Звук'
+                ],
+                correct: 1,
+                explanation: 'Слово называет предмет (стол), признак (красивый) или действие (бежать).'
+            }, {
+                q: 'Что такое предложение?',
+                options: ['Одно слово', 'Несколько слов, связанных по смыслу', 'Буквы алфавита',
+                    'Звуки речи'
+                ],
+                correct: 1,
+                explanation: 'Предложение — это несколько слов, которые вместе передают мысль.'
+            }, {
+                q: 'Из чего состоит предложение?',
+                options: ['Из звуков', 'Из букв', 'Из слов', 'Из слогов'],
+                correct: 2,
+                explanation: 'Предложение строится из слов. Каждое слово — это кирпичик предложения.'
+            }, {
+                q: 'С какой буквы начинается предложение?',
+                options: ['С маленькой', 'С заглавной', 'С красной', 'С синей'],
+                correct: 1,
+                explanation: 'Все предложения начинаются с заглавной (большой) буквы!'
+            }, {
+                q: 'Что ставится в конце предложения?',
+                options: ['Запятая', 'Точка', 'Вопросительный знак', 'Восклицательный знак'],
+                correct: 1,
+                explanation: 'В конце предложения ставится точка. А ещё бывают ? и !'
+            }]
+        }, {
+            id: 2,
+            name: '⭐ Средний',
+            desc: 'Немного сложнее',
+            timeLimit: 25,
+            questions: [{
+                q: 'Какое слово называет предмет?',
+                options: ['Бегать', 'Стол', 'Красивый', 'Весело'],
+                correct: 1,
+                explanation: 'Стол — это предмет. Его можно увидеть и потрогать!'
+            }, {
+                q: 'Какое слово называет действие?',
+                options: ['Прыгать', 'Большой', 'Дом', 'Тёплый'],
+                correct: 0,
+                explanation: 'Прыгать — это действие. Можно прыгать, бегать, рисовать!'
+            }, {
+                q: 'Сколько слов в предложении "Мама мыла раму"?',
+                options: ['2', '3', '4', '5'],
+                correct: 1,
+                explanation: 'В предложении три слова: "Мама", "мыла", "раму".'
+            }, {
+                q: 'Какое слово в предложении "Кот ловит мышку" называет действие?',
+                options: ['Кот', 'Ловит', 'Мышку', 'Кот ловит'],
+                correct: 1,
+                explanation: 'Ловит — это действие. Кто ловит? Кот. Что ловит? Мышку.'
+            }, {
+                q: 'Что обозначает слово "красивый"?',
+                options: ['Предмет', 'Действие', 'Признак предмета', 'Количество'],
+                correct: 2,
+                explanation: 'Красивый — это признак. Он описывает предмет: красивый цветок.'
+            }]
+        }, {
+            id: 3,
+            name: '🏆 Сложный',
+            desc: 'Для настоящих знатоков',
+            timeLimit: 20,
+            questions: [{
+                q: 'Из чего состоит слово?',
+                options: ['Из предложений', 'Из звуков и букв', 'Из слогов и слов', 'Из текста'],
+                correct: 1,
+                explanation: 'Слово состоит из звуков, а на письме — из букв.'
+            }, {
+                q: 'Что такое предложение?',
+                options: ['Одно слово', 'Группа слов, выражающая законченную мысль', 'Буквы алфавита',
+                    'Звуки речи'
+                ],
+                correct: 1,
+                explanation: 'Предложение — это законченная мысль, выраженная словами.'
+            }, {
+                q: 'Какие знаки могут стоять в конце предложения?',
+                options: ['Только точка', 'Только вопросительный знак', 'Только восклицательный знак',
+                    'Точка, ? и !'
+                ],
+                correct: 3,
+                explanation: 'В конце предложения можно поставить . ? или ! — зависит от интонации.'
+            }, {
+                q: 'Как связаны слова в предложении?',
+                options: ['По алфавиту', 'По смыслу', 'По цвету', 'По размеру'],
+                correct: 1,
+                explanation: 'Слова в предложении связаны по смыслу, чтобы передать мысль.'
+            }, {
+                q: 'Что обозначает слово "бежать"?',
+                options: ['Предмет', 'Признак', 'Действие', 'Место'],
+                correct: 2,
+                explanation: 'Бежать — это действие. Можно бежать, идти, лететь!'
+            }]
+        }];
+
+        // ============================================================
+        //  DATA — СОСТАВЛЕНИЕ ПРЕДЛОЖЕНИЙ (5 заданий)
+        // ============================================================
+        const BUILD_TASKS = [
+            { words: ['Наступила', 'осень.'], correct: ['Наступила', 'осень.'] },
+            { words: ['Учитель', 'ведет', 'урок.'], correct: ['Учитель', 'ведет', 'урок.'] },
+            { words: ['Дети', 'идут', 'в', 'школу.'], correct: ['Дети', 'идут', 'в', 'школу.'] },
+            { words: ['Дети', 'гуляют', 'на', 'перемене.'], correct: ['Дети', 'гуляют', 'на', 'перемене.'] },
+            { words: ['Солнце', 'светит', 'ярко.'], correct: ['Солнце', 'светит', 'ярко.'] }
+        ];
+
+        // ============================================================
+        //  DATA — ТАБЛИЦА БУКВ
+        // ============================================================
+        const VOWELS = ['А', 'Е', 'Ё', 'И', 'О', 'У', 'Ы', 'Э', 'Ю', 'Я'];
+        const CONSONANTS = ['Б', 'В', 'Г', 'Д', 'Ж', 'З', 'Й', 'К', 'Л', 'М', 'Н', 'П', 'Р', 'С', 'Т', 'Ф', 'Х', 'Ц', 'Ч', 'Ш',
+            'Щ'
+        ];
+
+        function isVowel(ch) {
+            return VOWELS.includes(ch);
+        }
+
+        function generateTableData() {
+            let vowels = VOWELS.slice().sort(() => Math.random() - 0.5).slice(0, 8);
+            let consonants = CONSONANTS.slice().sort(() => Math.random() - 0.5).slice(0, 8);
+            let letters = vowels.concat(consonants);
+            letters = letters.sort(() => Math.random() - 0.5);
+            let grid = [];
+            for (let r = 0; r < 4; r++) {
+                let row = [];
+                for (let c = 0; c < 4; c++) {
+                    row.push(letters[r * 4 + c]);
+                }
+                grid.push(row);
+            }
+            return grid;
+        }
+
+        // ============================================================
+        //  STATE
+        // ============================================================
+        const state = {
+            currentLevel: 0,
+            currentQuestion: 0,
+            score: 0,
+            answers: [],
+            timer: 0,
+            timerInterval: null,
+            isAnswered: false,
+            isLevelComplete: false,
+            levelScores: [],
+            levelUnlocked: [true, false, false],
+            levelStars: [0, 0, 0],
+            levelDone: [false, false, false],
+            totalCorrect: 0,
+            totalQuestions: 0,
+            buildIndex: 0,
+            buildScore: 0,
+            buildAnswers: [],
+            buildResults: [],
+            buildTimer: 0,
+            buildTimerInterval: null,
+            buildIsAnswered: false,
+            buildSelected: [],
+            buildRemaining: [],
+            buildDone: false,
+            tableSampleGrid: [],
+            tableGrid: [],
+            tableBank: [],
+            tableFilled: 0,
+            tableTotal: 16,
+            tableTimer: 60,
+            tableTimerInterval: null,
+            tableSelectedLetter: null,
+            tableAnswered: false,
+            tableDone: false,
+            buildModeActive: false,
+            tableModeActive: false,
+            stageQuizDone: false,
+            stageBuildDone: false,
+            stageTableDone: false,
+            totalQuizScore: 0,
+            totalBuildScore: 0,
+            totalTableScore: 0,
+        };
+
+        // ============================================================
+        //  DOM refs
+        // ============================================================
+        const $ = id => document.getElementById(id);
+        const startScreen = $('start-screen');
+        const levelScreen = $('level-screen');
+        const gameScreen = $('game-screen');
+        const buildScreen = $('build-screen');
+        const tableScreen = $('table-screen');
+        const finalScreen = $('final-screen');
+
+        const startBubble = $('start-bubble');
+        const gameBubble = $('game-bubble');
+        const buildBubble = $('build-bubble');
+        const tableBubble = $('table-bubble');
+
+        const btnStart = $('btn-start');
+        const btnBackLevels = $('btn-back-levels');
+        const btnBackFinal = $('btn-back-final');
+        const btnRetry = $('btn-retry');
+        const btnErrors = $('btn-errors');
+        const btnToBuild = $('btn-to-build');
+        const btnToTable = $('btn-to-table');
+        const levelGrid = $('level-grid');
+
+        const progressFill = $('progress-fill');
+        const doneCount = $('done-count');
+        const leftCount = $('left-count');
+        const timerDisplay = $('timer-display');
+        const timerWrap = $('timer-wrap');
+        const qNumber = $('q-number');
+        const qText = $('q-text');
+        const optionsGrid = $('options-grid');
+        const feedbackMsg = $('feedback-msg');
+        const feedbackText = $('feedback-text');
+        const btnNext = $('btn-next');
+
+        const buildProgressFill = $('build-progress-fill');
+        const buildDone = $('build-done');
+        const buildLeft = $('build-left');
+        const buildTimerDisplay = $('build-timer-display');
+        const buildTimerWrap = $('build-timer-wrap');
+        const buildSentence = $('build-sentence');
+        const buildWords = $('build-words');
+        const buildUndo = $('build-undo');
+        const buildCheck = $('build-check');
+        const buildFeedbackMsg = $('build-feedback-msg');
+        const buildFeedbackText = $('build-feedback-text');
+        const buildNext = $('build-next');
+
+        const tableProgressFill = $('table-progress-fill');
+        const tableFilledSpan = $('table-filled');
+        const tableTotalSpan = $('table-total');
+        const tableTimerDisplay = $('table-timer-display');
+        const tableTimerWrap = $('table-timer-wrap');
+        const tableSampleGridDiv = $('table-sample-grid');
+        const tableGridDiv = $('table-grid');
+        const tableBankDiv = $('table-bank');
+        const tableClearBtn = $('table-clear');
+        const tableFeedbackMsg = $('table-feedback-msg');
+        const tableFeedbackText = $('table-feedback-text');
+        const tableNext = $('table-next');
+
+        const finalTitle = $('final-title');
+        const finalStars = $('final-stars');
+        const finalStats = $('final-stats');
+        const finalMsg = $('final-msg');
+        const finalErrorList = $('final-error-list');
+        const finalButtons = $('final-buttons');
+
+        // ============================================================
+        //  ЗВУК
+        // ============================================================
+        let audioCtx = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, duration, type = 'sine', volume = 0.3) {
+            try {
+                const ctx = getAudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.value = volume;
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + duration);
+            } catch (_) { /* ignore */ }
+        }
+
+        function soundCorrect() {
+            playTone(523, 0.12);
+            setTimeout(() => playTone(659, 0.12), 120);
+            setTimeout(() => playTone(784, 0.18), 240);
+        }
+
+        function soundWrong() {
+            playTone(440, 0.2, 'sawtooth', 0.15);
+            setTimeout(() => playTone(349, 0.3, 'sawtooth', 0.15), 180);
+        }
+
+        function soundTimerWarning() {
+            playTone(880, 0.06, 'square', 0.1);
+        }
+
+        function soundLevelComplete() {
+            [523, 587, 659, 784].forEach((f, i) => {
+                setTimeout(() => playTone(f, 0.15, 'sine', 0.2), i * 120);
+            });
+        }
+
+        // ============================================================
+        //  РЕЧЬ
+        // ============================================================
+        function speak(text, rate = 0.95) {
+            if (!window.speechSynthesis) return;
+            try {
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'ru-RU';
+                u.rate = rate;
+                u.pitch = 1.1;
+                u.volume = 0.8;
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(u);
+            } catch (_) { /* ignore */ }
+        }
+
+        // ============================================================
+        //  КОНФЕТТИ
+        // ============================================================
+        const canvas = $('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let confettiPieces = [];
+        let confettiRunning = false;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class ConfettiPiece {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height - canvas.height;
+                this.w = 8 + Math.random() * 8;
+                this.h = 4 + Math.random() * 6;
+                this.vx = (Math.random() - 0.5) * 4;
+                this.vy = 2 + Math.random() * 4;
+                this.color = `hsl(${Math.random()*360}, 80%, 60%)`;
+                this.rotation = Math.random() * 360;
+                this.rotSpeed = (Math.random() - 0.5) * 8;
+                this.gravity = 0.08 + Math.random() * 0.06;
+                this.friction = 0.99;
+            }
+            update() {
+                this.vy += this.gravity;
+                this.vx *= this.friction;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.rotation += this.rotSpeed;
+                if (this.y > canvas.height + 20) {
+                    this.y = -20;
+                    this.x = Math.random() * canvas.width;
+                    this.vy = 2 + Math.random() * 4;
+                    this.vx = (Math.random() - 0.5) * 4;
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate((this.rotation * Math.PI) / 180);
+                ctx.fillStyle = this.color;
+                ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+                ctx.restore();
+            }
+        }
+
+        function launchConfetti(count = 120) {
+            if (confettiRunning) return;
+            confettiRunning = true;
+            for (let i = 0; i < count; i++) {
+                confettiPieces.push(new ConfettiPiece());
+            }
+            let frame = 0;
+            const maxFrames = 180;
+            const animate = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = 0;
+                for (const p of confettiPieces) {
+                    p.update();
+                    p.draw();
+                    if (p.y < canvas.height + 20) alive++;
+                }
+                frame++;
+                if (frame < maxFrames && alive > 0) {
+                    requestAnimationFrame(animate);
+                } else {
+                    confettiPieces = [];
+                    confettiRunning = false;
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            };
+            animate();
+        }
+
+        // ============================================================
+        //  UI HELPERS
+        // ============================================================
+        function showScreen(screen) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            screen.classList.add('active');
+        }
+
+        function setBubble(text, emoji = '💬', target = 'game-bubble') {
+            const el = document.getElementById(target) || document.querySelector(`#${target}`);
+            if (el) el.innerHTML = `${emoji} ${text}`;
+        }
+
+        function setStartBubble(text, emoji = '💬') {
+            if (startBubble) startBubble.innerHTML = `${emoji} ${text}`;
+        }
+
+        function updateTimer(seconds, displayEl, wrapEl) {
+            displayEl.textContent = Math.max(0, Math.ceil(seconds));
+            if (seconds <= 5) {
+                wrapEl.classList.add('warning');
+            } else {
+                wrapEl.classList.remove('warning');
+            }
+        }
+
+        // ============================================================
+        //  LEVEL SELECT
+        // ============================================================
+        function renderLevels() {
+            levelGrid.innerHTML = '';
+            LEVELS.forEach((level, idx) => {
+                const unlocked = state.levelUnlocked[idx];
+                const stars = state.levelStars[idx] || 0;
+                const done = state.levelDone[idx];
+
+                const card = document.createElement('div');
+                card.className = `level-card ${unlocked ? 'unlocked' : 'locked'}`;
+
+                const info = document.createElement('div');
+                info.className = 'level-info';
+                const name = document.createElement('div');
+                name.className = 'level-name';
+                name.textContent = level.name;
+                const desc = document.createElement('div');
+                desc.className = 'level-desc';
+                desc.textContent = done ? '✅ Пройдено' : level.desc;
+
+                const starsDiv = document.createElement('div');
+                starsDiv.className = 'level-stars';
+                for (let i = 0; i < 3; i++) {
+                    const span = document.createElement('span');
+                    span.className = `star ${i < stars ? 'filled' : ''}`;
+                    span.textContent = '★';
+                    starsDiv.appendChild(span);
+                }
+
+                if (!unlocked) {
+                    const lock = document.createElement('span');
+                    lock.className = 'level-lock';
+                    lock.textContent = '🔒';
+                    starsDiv.appendChild(lock);
+                }
+
+                info.appendChild(name);
+                info.appendChild(desc);
+                card.appendChild(info);
+                card.appendChild(starsDiv);
+
+                if (unlocked) {
+                    card.addEventListener('click', () => startLevel(idx));
+                    card.style.cursor = 'pointer';
+                }
+
+                levelGrid.appendChild(card);
+            });
+        }
+
+        // ============================================================
+        //  ВИКТОРИНА — ЛОГИКА
+        // ============================================================
+        function startLevel(levelIdx) {
+            state.currentLevel = levelIdx;
+            state.currentQuestion = 0;
+            state.score = 0;
+            state.answers = [];
+            state.isAnswered = false;
+            state.isLevelComplete = false;
+            state.totalCorrect = 0;
+            const level = LEVELS[levelIdx];
+            state.totalQuestions = level.questions.length;
+
+            showScreen(gameScreen);
+            renderQuestion();
+            startTimer();
+            setBubble('Начинаем викторину! У тебя всё получится! 🌟', '🌟', 'game-bubble');
+            speak('Начинаем викторину!', 0.9);
+            updateProgress();
+            btnNext.disabled = true;
+            feedbackMsg.className = 'feedback-msg';
+            feedbackText.textContent = 'Выбери ответ!';
+        }
+
+        function renderQuestion() {
+            const level = LEVELS[state.currentLevel];
+            const qs = level.questions;
+            const idx = state.currentQuestion;
+
+            if (idx >= qs.length) {
+                finishLevel();
+                return;
+            }
+
+            const q = qs[idx];
+            qNumber.textContent = `Вопрос ${idx+1} из ${qs.length}`;
+            qText.textContent = q.q;
+
+            optionsGrid.innerHTML = '';
+            q.options.forEach((opt, oi) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.dataset.index = oi;
+                btn.addEventListener('click', () => handleAnswer(oi));
+                optionsGrid.appendChild(btn);
+            });
+
+            state.isAnswered = false;
+            btnNext.disabled = true;
+            feedbackMsg.className = 'feedback-msg';
+            feedbackText.textContent = 'Выбери ответ!';
+            timerWrap.classList.remove('warning');
+            startTimer();
+            const hints = ['Внимательно читай! 😊', 'Думай, какой ответ правильный! 🤔', 'Ты справишься! 💪',
+                'Вспоминай, что мы учили! 📚'
+            ];
+            setBubble(hints[idx % hints.length], '💡', 'game-bubble');
+            if (idx === 0) speak('Внимательно читай!', 0.9);
+            updateProgress();
+        }
+
+        function startTimer() {
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+            const level = LEVELS[state.currentLevel];
+            state.timer = level.timeLimit;
+            updateTimer(state.timer, timerDisplay, timerWrap);
+
+            state.timerInterval = setInterval(() => {
+                state.timer -= 0.5;
+                if (state.timer <= 0) {
+                    state.timer = 0;
+                    updateTimer(0, timerDisplay, timerWrap);
+                    clearInterval(state.timerInterval);
+                    state.timerInterval = null;
+                    if (!state.isAnswered) {
+                        handleTimeout();
+                    }
+                } else {
+                    updateTimer(state.timer, timerDisplay, timerWrap);
+                    if (state.timer <= 5) soundTimerWarning();
+                }
+            }, 500);
+        }
+
+        function handleTimeout() {
+            if (state.isAnswered) return;
+            const level = LEVELS[state.currentLevel];
+            const q = level.questions[state.currentQuestion];
+            state.isAnswered = true;
+            state.answers.push({ selected: -1, correct: q.correct, isCorrect: false });
+            state.totalCorrect += 0;
+            const btns = optionsGrid.querySelectorAll('.option-btn');
+            btns.forEach((b, i) => {
+                b.classList.add('disabled');
+                if (i === q.correct) b.classList.add('show-correct');
+            });
+            feedbackMsg.className = 'feedback-msg wrong';
+            feedbackText.textContent = '⏰ Время вышло! Правильно: ' + q.options[q.correct];
+            setBubble('Время вышло! Но ты старался! Давай дальше! ⏰', '⏰', 'game-bubble');
+            speak('Время вышло, но ты старался!', 0.9);
+            btnNext.disabled = false;
+            clearInterval(state.timerInterval);
+            state.timerInterval = null;
+            updateProgress();
+        }
+
+        function handleAnswer(selected) {
+            if (state.isAnswered) return;
+
+            const level = LEVELS[state.currentLevel];
+            const q = level.questions[state.currentQuestion];
+            const isCorrect = (selected === q.correct);
+            const btns = optionsGrid.querySelectorAll('.option-btn');
+
+            btns.forEach(b => {
+                b.classList.remove('selected-correct', 'selected-wrong', 'show-correct');
+            });
+
+            if (isCorrect) {
+                state.isAnswered = true;
+                state.answers.push({ selected, correct: q.correct, isCorrect: true });
+                state.score += 1;
+                state.totalCorrect += 1;
+
+                btns.forEach((b, i) => {
+                    b.classList.add('disabled');
+                    if (i === q.correct) b.classList.add('selected-correct');
+                });
+
+                feedbackMsg.className = 'feedback-msg correct';
+                feedbackText.textContent = '✅ Отлично! ' + q.explanation;
+                soundCorrect();
+                launchConfetti(80);
+                const praises = ['Молодец! Ты всё правильно понял! 🎉', 'Здорово! Ты знаешь это правило! ⭐',
+                    'Отлично! Продолжай в том же духе! 💪', 'Умница! Ты очень стараешься! 🌟'
+                ];
+                setBubble(praises[Math.floor(Math.random() * praises.length)], '🎉', 'game-bubble');
+                speak('Отлично!', 0.9);
+
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+                btnNext.disabled = false;
+                updateProgress();
+            } else {
+                btns[selected].classList.add('selected-wrong');
+                feedbackMsg.className = 'feedback-msg wrong';
+                feedbackText.textContent = '❌ Неправильно, попробуй ещё раз!';
+                soundWrong();
+                const supports = ['Почти! Подумай ещё! 💪', 'Бывает, попробуй другой вариант! 📚',
+                    'Не сдавайся! Ты сможешь! ⭐'
+                ];
+                setBubble(supports[Math.floor(Math.random() * supports.length)], '💪', 'game-bubble');
+                speak('Неправильно, попробуй ещё раз.', 0.9);
+            }
+        }
+
+        function goToNextQuestion() {
+            if (btnNext.disabled) return;
+            state.currentQuestion++;
+            const level = LEVELS[state.currentLevel];
+            if (state.currentQuestion >= level.questions.length) {
+                finishLevel();
+            } else {
+                renderQuestion();
+                feedbackMsg.className = 'feedback-msg';
+                feedbackText.textContent = 'Выбери ответ!';
+                btnNext.disabled = true;
+            }
+        }
+
+        function finishLevel() {
+            clearInterval(state.timerInterval);
+            state.timerInterval = null;
+            state.isLevelComplete = true;
+            state.stageQuizDone = true;
+            state.totalQuizScore = state.score;
+
+            const level = LEVELS[state.currentLevel];
+            const total = level.questions.length;
+            const pct = state.score / total;
+            let stars = 0;
+            if (pct >= 1.0) stars = 3;
+            else if (pct >= 0.75) stars = 2;
+            else if (pct >= 0.50) stars = 1;
+            state.levelStars[state.currentLevel] = stars;
+            state.levelDone[state.currentLevel] = true;
+
+            const nextIdx = state.currentLevel + 1;
+            if (pct >= 0.7 && nextIdx < LEVELS.length) {
+                state.levelUnlocked[nextIdx] = true;
+                soundLevelComplete();
+                speak('Уровень пройден! Открыт новый уровень!', 0.9);
+            } else if (pct >= 0.7) {
+                soundLevelComplete();
+                speak('Уровень пройден! Отлично!', 0.9);
+            } else {
+                speak('Хорошая попытка! Попробуй ещё раз!', 0.9);
+            }
+
+            state.levelScores[state.currentLevel] = {
+                score: state.score,
+                total: total,
+                pct: pct,
+                stars: stars,
+                answers: state.answers.slice()
+            };
+
+            showFinalScreen('level', state.currentLevel);
+        }
+
+        // ============================================================
+        //  СБОРКА — ЛОГИКА
+        // ============================================================
+        function startBuild() {
+            state.buildIndex = 0;
+            state.buildScore = 0;
+            state.buildAnswers = [];
+            state.buildResults = [];
+            state.buildModeActive = true;
+            state.buildDone = false;
+            state.stageBuildDone = false;
+            showScreen(buildScreen);
+            renderBuildTask();
+            startBuildTimer();
+            setBubble('🧩 Нажимай слова по порядку, чтобы составить предложение!', '🧩', 'build-bubble');
+            speak('Составь предложение, нажимая слова по порядку.', 0.9);
+            updateBuildProgress();
+            buildNext.disabled = true;
+            buildFeedbackMsg.className = 'feedback-msg';
+            buildFeedbackText.textContent = 'Собери предложение!';
+        }
+
+        function renderBuildTask() {
+            const tasks = BUILD_TASKS;
+            if (state.buildIndex >= tasks.length) {
+                finishBuild();
+                return;
+            }
+            const task = tasks[state.buildIndex];
+            const shuffled = task.words.slice().sort(() => Math.random() - 0.5);
+            state.buildRemaining = shuffled.slice();
+            state.buildSelected = [];
+            state.buildIsAnswered = false;
+            buildCheck.disabled = true;
+            buildNext.disabled = true;
+
+            buildDone.textContent = state.buildIndex;
+            buildLeft.textContent = Math.max(0, tasks.length - state.buildIndex);
+
+            renderBuildSentence();
+            renderBuildWordButtons();
+
+            buildFeedbackMsg.className = 'feedback-msg';
+            buildFeedbackText.textContent = 'Собери предложение!';
+            buildTimerWrap.classList.remove('warning');
+
+            const hints = ['Начни с первого слова! 😊', 'Какое слово должно быть первым? 🤔',
+                'Внимательно смотри на порядок!', 'Ты почти собрал!'
+            ];
+            setBubble(hints[state.buildIndex % hints.length], '💡', 'build-bubble');
+
+            updateBuildProgress();
+            startBuildTimer();
+        }
+
+        function renderBuildSentence() {
+            const selected = state.buildSelected;
+            buildSentence.innerHTML = '';
+            if (selected.length === 0) {
+                buildSentence.innerHTML = '<span style="color:var(--game-muted);font-weight:400;">👆 нажми на слова ниже</span>';
+                return;
+            }
+            selected.forEach((word) => {
+                const span = document.createElement('span');
+                span.className = 'word-slot';
+                span.textContent = word;
+                buildSentence.appendChild(span);
+            });
+        }
+
+        function renderBuildWordButtons() {
+            const words = state.buildRemaining;
+            buildWords.innerHTML = '';
+            words.forEach((word, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'build-word-btn';
+                btn.textContent = word;
+                btn.dataset.idx = idx;
+                btn.addEventListener('click', () => handleBuildWordClick(idx));
+                buildWords.appendChild(btn);
+            });
+            if (state.buildRemaining.length === 0 && state.buildSelected.length > 0) {
+                buildCheck.disabled = false;
+            } else {
+                buildCheck.disabled = true;
+            }
+        }
+
+        function handleBuildWordClick(idx) {
+            if (state.buildIsAnswered) return;
+            const word = state.buildRemaining[idx];
+            if (!word) return;
+            state.buildSelected.push(word);
+            state.buildRemaining.splice(idx, 1);
+            renderBuildSentence();
+            renderBuildWordButtons();
+            if (state.buildRemaining.length === 0 && state.buildSelected.length > 0) {
+                buildCheck.disabled = false;
+            }
+            playTone(600, 0.05, 'sine', 0.1);
+        }
+
+        function undoBuildWord() {
+            if (state.buildIsAnswered) return;
+            if (state.buildSelected.length === 0) return;
+            const last = state.buildSelected.pop();
+            state.buildRemaining.push(last);
+            renderBuildSentence();
+            renderBuildWordButtons();
+            buildCheck.disabled = true;
+            buildFeedbackMsg.className = 'feedback-msg';
+            buildFeedbackText.textContent = 'Собери предложение!';
+        }
+
+        function checkBuildAnswer() {
+            if (state.buildTimerInterval) {
+                clearInterval(state.buildTimerInterval);
+                state.buildTimerInterval = null;
+            }
+
+            if (state.buildIsAnswered) return;
+            if (state.buildSelected.length === 0) return;
+            const task = BUILD_TASKS[state.buildIndex];
+            const correct = task.correct;
+            const selected = state.buildSelected;
+            const isCorrect = (selected.length === correct.length && selected.every((w, i) => w === correct[i]));
+
+            if (isCorrect) {
+                state.buildIsAnswered = true;
+                state.buildAnswers.push({ selected: selected.slice(), correct: correct.slice(), isCorrect: true });
+                state.buildScore += 1;
+                state.buildResults.push({ task: task, correct: true });
+                soundCorrect();
+                launchConfetti(80);
+                buildFeedbackMsg.className = 'feedback-msg correct';
+                buildFeedbackText.textContent = '✅ Отлично! Ты правильно составил предложение!';
+                const praises = ['Молодец! У тебя здорово получается! 🎉', 'Верно! Ты отлично справляешься! ⭐',
+                    'Красивое предложение! Ты умница! 🌟'
+                ];
+                setBubble(praises[Math.floor(Math.random() * praises.length)], '🎉', 'build-bubble');
+                speak('Отлично! Правильно!', 0.9);
+                const slots = buildSentence.querySelectorAll('.word-slot');
+                slots.forEach((el) => el.classList.add('correct'));
+                buildCheck.disabled = true;
+                const btns = buildWords.querySelectorAll('.build-word-btn');
+                btns.forEach(b => b.style.pointerEvents = 'none');
+                buildUndo.style.pointerEvents = 'none';
+                buildNext.disabled = false;
+                updateBuildProgress();
+            } else {
+                buildFeedbackMsg.className = 'feedback-msg wrong';
+                buildFeedbackText.textContent = '❌ Неправильно, попробуй ещё раз! Переставь слова!';
+                const supports = ['Почти! Попробуй изменить порядок слов! 💪', 'Не совсем, подумай ещё! 🤔',
+                    'Попробуй переставить слова! ⭐'
+                ];
+                setBubble(supports[Math.floor(Math.random() * supports.length)], '💪', 'build-bubble');
+                speak('Неправильно, попробуй ещё раз.', 0.9);
+                const slots = buildSentence.querySelectorAll('.word-slot');
+                slots.forEach(el => el.classList.remove('correct', 'wrong'));
+                buildCheck.disabled = true;
+                const btns = buildWords.querySelectorAll('.build-word-btn');
+                btns.forEach(b => b.style.pointerEvents = 'auto');
+                buildUndo.style.pointerEvents = 'auto';
+                state.buildIsAnswered = false;
+                startBuildTimer();
+            }
+        }
+
+        function goToNextBuild() {
+            if (buildNext.disabled) return;
+            if (state.buildTimerInterval) {
+                clearInterval(state.buildTimerInterval);
+                state.buildTimerInterval = null;
+            }
+            state.buildIndex++;
+            const tasks = BUILD_TASKS;
+            if (state.buildIndex >= tasks.length) {
+                finishBuild();
+            } else {
+                renderBuildTask();
+                buildFeedbackMsg.className = 'feedback-msg';
+                buildFeedbackText.textContent = 'Собери предложение!';
+                buildNext.disabled = true;
+                buildCheck.disabled = true;
+                const btns = buildWords.querySelectorAll('.build-word-btn');
+                btns.forEach(b => b.style.pointerEvents = 'auto');
+                buildUndo.style.pointerEvents = 'auto';
+            }
+        }
+
+        function startBuildTimer() {
+            if (state.buildTimerInterval) {
+                clearInterval(state.buildTimerInterval);
+                state.buildTimerInterval = null;
+            }
+            state.buildTimer = 30;
+            updateTimer(state.buildTimer, buildTimerDisplay, buildTimerWrap);
+
+            state.buildTimerInterval = setInterval(() => {
+                state.buildTimer -= 0.5;
+                if (state.buildTimer <= 0) {
+                    state.buildTimer = 0;
+                    updateTimer(0, buildTimerDisplay, buildTimerWrap);
+                    clearInterval(state.buildTimerInterval);
+                    state.buildTimerInterval = null;
+                    if (!state.buildIsAnswered) {
+                        handleBuildTimeout();
+                    }
+                } else {
+                    updateTimer(state.buildTimer, buildTimerDisplay, buildTimerWrap);
+                    if (state.buildTimer <= 5) soundTimerWarning();
+                }
+            }, 500);
+        }
+
+        function handleBuildTimeout() {
+            if (state.buildIsAnswered) return;
+            const task = BUILD_TASKS[state.buildIndex];
+            state.buildIsAnswered = true;
+            state.buildAnswers.push({ selected: state.buildSelected.slice(), correct: task.correct.slice(),
+                isCorrect: false });
+            state.buildResults.push({ task: task, correct: false });
+            buildFeedbackMsg.className = 'feedback-msg wrong';
+            buildFeedbackText.textContent = '⏰ Время вышло! Правильный порядок: ' + task.correct.join(' ');
+            setBubble('Время вышло! Посмотри правильный порядок! ⏰', '⏰', 'build-bubble');
+            speak('Время вышло, но ты старался!', 0.9);
+            buildCheck.disabled = true;
+            const btns = buildWords.querySelectorAll('.build-word-btn');
+            btns.forEach(b => b.style.pointerEvents = 'none');
+            buildUndo.style.pointerEvents = 'none';
+            buildNext.disabled = false;
+            const slots = buildSentence.querySelectorAll('.word-slot');
+            const correct = task.correct;
+            slots.forEach((el, i) => {
+                if (i < correct.length && el.textContent === correct[i]) {
+                    el.classList.add('correct');
+                } else {
+                    el.classList.add('wrong');
+                }
+            });
+            clearInterval(state.buildTimerInterval);
+            state.buildTimerInterval = null;
+            updateBuildProgress();
+        }
+
+        function updateBuildProgress() {
+            const total = BUILD_TASKS.length;
+            const done = state.buildIndex;
+            const pct = total > 0 ? (done / total) * 100 : 0;
+            buildProgressFill.style.width = Math.min(pct, 100) + '%';
+            buildDone.textContent = done;
+            buildLeft.textContent = Math.max(0, total - done);
+        }
+
+        function finishBuild() {
+            clearInterval(state.buildTimerInterval);
+            state.buildTimerInterval = null;
+            state.buildDone = true;
+            state.stageBuildDone = true;
+            state.totalBuildScore = state.buildScore;
+
+            showFinalScreen('build', null, { score: state.buildScore, total: BUILD_TASKS.length, pct: state.buildScore /
+                    BUILD_TASKS.length, stars: 0 });
+        }
+
+        // ============================================================
+        //  ТАБЛИЦА БУКВ — ОБНОВЛЁННАЯ МЕХАНИКА
+        // ============================================================
+        function startTable() {
+            state.tableModeActive = true;
+            state.tableAnswered = false;
+            state.tableDone = false;
+            state.tableFilled = 0;
+            state.tableSelectedLetter = null;
+            state.stageTableDone = false;
+            state.tableTotal = 16;
+
+            const sample = generateTableData();
+            state.tableSampleGrid = sample;
+
+            let empty = [];
+            for (let r = 0; r < 4; r++) {
+                empty.push([null, null, null, null]);
+            }
+            state.tableGrid = empty;
+
+            let allLetters = [];
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    allLetters.push(sample[r][c]);
+                }
+            }
+            state.tableBank = allLetters.slice().sort(() => Math.random() - 0.5);
+
+            showScreen(tableScreen);
+            renderTable();
+            startTableTimer();
+            setBubble('🔤 Смотри на образец и заполняй свою таблицу!', '🔤', 'table-bubble');
+            speak('Заполни свою таблицу буквами из банка, как в образце.', 0.9);
+            tableNext.disabled = true;
+            tableFeedbackMsg.className = 'feedback-msg';
+            tableFeedbackText.textContent = 'Выбери букву и нажми на ячейку';
+            updateTableProgress();
+        }
+
+        function renderTable() {
+            // Образец
+            tableSampleGridDiv.innerHTML = '';
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'table-cell filled';
+                    const letter = state.tableSampleGrid[r][c];
+                    const span = document.createElement('span');
+                    span.textContent = letter;
+                    span.className = isVowel(letter) ? 'vowel' : 'consonant';
+                    cell.appendChild(span);
+                    tableSampleGridDiv.appendChild(cell);
+                }
+            }
+
+            // Рабочая таблица
+            tableGridDiv.innerHTML = '';
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    const cell = document.createElement('div');
+                    const val = state.tableGrid[r][c];
+                    if (val !== null) {
+                        cell.className = 'table-cell filled';
+                        const span = document.createElement('span');
+                        span.textContent = val;
+                        span.className = isVowel(val) ? 'vowel' : 'consonant';
+                        cell.appendChild(span);
+                    } else {
+                        cell.className = 'table-cell empty';
+                        cell.dataset.row = r;
+                        cell.dataset.col = c;
+                        cell.addEventListener('click', () => handleTableCellClick(r, c));
+                    }
+                    tableGridDiv.appendChild(cell);
+                }
+            }
+
+            // Банк букв
+            tableBankDiv.innerHTML = '';
+            state.tableBank.forEach((letter, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'letter-btn';
+                btn.textContent = letter;
+                btn.dataset.idx = idx;
+                if (state.tableSelectedLetter === letter && !state.tableAnswered) {
+                    btn.classList.add('active');
+                }
+                if (isVowel(letter)) {
+                    btn.classList.add('vowel');
+                } else {
+                    btn.classList.add('consonant');
+                }
+                btn.addEventListener('click', () => handleBankLetterClick(letter));
+                tableBankDiv.appendChild(btn);
+            });
+        }
+
+        function handleBankLetterClick(letter) {
+            if (state.tableAnswered) return;
+            if (state.tableSelectedLetter === letter) {
+                state.tableSelectedLetter = null;
+            } else {
+                state.tableSelectedLetter = letter;
+            }
+            const btns = tableBankDiv.querySelectorAll('.letter-btn');
+            btns.forEach(b => {
+                b.classList.remove('active');
+                if (b.textContent === state.tableSelectedLetter) {
+                    b.classList.add('active');
+                }
+            });
+            tableFeedbackText.textContent = 'Выбрана буква: ' + (state.tableSelectedLetter || '—');
+        }
+
+        function handleTableCellClick(row, col) {
+            if (state.tableAnswered) return;
+            if (state.tableGrid[row][col] !== null) return;
+            if (!state.tableSelectedLetter) {
+                tableFeedbackMsg.className = 'feedback-msg wrong';
+                tableFeedbackText.textContent = 'Сначала выбери букву!';
+                return;
+            }
+
+            const idx = state.tableBank.indexOf(state.tableSelectedLetter);
+            if (idx === -1) {
+                tableFeedbackMsg.className = 'feedback-msg wrong';
+                tableFeedbackText.textContent = 'Эта буква уже использована!';
+                state.tableSelectedLetter = null;
+                renderTable();
+                return;
+            }
+
+            const correctLetter = state.tableSampleGrid[row][col];
+            const isCorrect = (state.tableSelectedLetter === correctLetter);
+
+            if (isCorrect) {
+                state.tableGrid[row][col] = state.tableSelectedLetter;
+                state.tableFilled += 1;
+                state.tableBank.splice(idx, 1);
+                const letter = state.tableSelectedLetter;
+                state.tableSelectedLetter = null;
+                renderTable();
+                updateTableProgress();
+                soundCorrect();
+                launchConfetti(30);
+                tableFeedbackMsg.className = 'feedback-msg correct';
+                tableFeedbackText.textContent = '✅ Верно! Продолжай!';
+                setBubble('Молодец! Так держать! ⭐', '⭐', 'table-bubble');
+                speak(letter, 0.8);
+
+                if (state.tableFilled === state.tableTotal) {
+                    state.tableAnswered = true;
+                    tableFeedbackMsg.className = 'feedback-msg correct';
+                    tableFeedbackText.textContent = '🎉 Ты заполнил всю таблицу! Отлично!';
+                    setBubble('Ура! Ты справился с таблицей! 🎉', '🎉', 'table-bubble');
+                    speak('Ты заполнил всю таблицу! Молодец!', 0.9);
+                    soundLevelComplete();
+                    launchConfetti(150);
+                    clearInterval(state.tableTimerInterval);
+                    state.tableTimerInterval = null;
+                    tableNext.disabled = false;
+                    state.stageTableDone = true;
+                    state.totalTableScore = state.tableFilled;
+                    const cells = tableGridDiv.querySelectorAll('.table-cell');
+                    cells.forEach(c => c.style.pointerEvents = 'none');
+                    const btns = tableBankDiv.querySelectorAll('.letter-btn');
+                    btns.forEach(b => b.style.pointerEvents = 'none');
+                }
+            } else {
+                soundWrong();
+                tableFeedbackMsg.className = 'feedback-msg wrong';
+                tableFeedbackText.textContent = '❌ Не та буква, попробуй другую!';
+                setBubble('Не совсем, подумай ещё! 💪', '💪', 'table-bubble');
+                state.tableSelectedLetter = null;
+                renderTable();
+            }
+        }
+
+        function clearTableSelection() {
+            state.tableSelectedLetter = null;
+            renderTable();
+            tableFeedbackMsg.className = 'feedback-msg';
+            tableFeedbackText.textContent = 'Выбор очищен';
+        }
+
+        function startTableTimer() {
+            if (state.tableTimerInterval) {
+                clearInterval(state.tableTimerInterval);
+                state.tableTimerInterval = null;
+            }
+            state.tableTimer = 60;
+            updateTimer(state.tableTimer, tableTimerDisplay, tableTimerWrap);
+
+            state.tableTimerInterval = setInterval(() => {
+                state.tableTimer -= 0.5;
+                if (state.tableTimer <= 0) {
+                    state.tableTimer = 0;
+                    updateTimer(0, tableTimerDisplay, tableTimerWrap);
+                    clearInterval(state.tableTimerInterval);
+                    state.tableTimerInterval = null;
+                    if (!state.tableAnswered) {
+                        handleTableTimeout();
+                    }
+                } else {
+                    updateTimer(state.tableTimer, tableTimerDisplay, tableTimerWrap);
+                    if (state.tableTimer <= 5) soundTimerWarning();
+                }
+            }, 500);
+        }
+
+        function handleTableTimeout() {
+            if (state.tableAnswered) return;
+            state.tableAnswered = true;
+            state.stageTableDone = true;
+            state.totalTableScore = state.tableFilled;
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 4; c++) {
+                    if (state.tableGrid[r][c] === null) {
+                        state.tableGrid[r][c] = state.tableSampleGrid[r][c];
+                    }
+                }
+            }
+            renderTable();
+            const cells = tableGridDiv.querySelectorAll('.table-cell');
+            cells.forEach(c => c.style.pointerEvents = 'none');
+            const btns = tableBankDiv.querySelectorAll('.letter-btn');
+            btns.forEach(b => b.style.pointerEvents = 'none');
+            tableNext.disabled = false;
+            tableFeedbackMsg.className = 'feedback-msg wrong';
+            tableFeedbackText.textContent = '⏰ Время вышло! Вот правильные буквы.';
+            setBubble('Время вышло, но ты старался! 👏', '👏', 'table-bubble');
+            speak('Время вышло, но ты старался!', 0.9);
+            clearInterval(state.tableTimerInterval);
+            state.tableTimerInterval = null;
+            updateTableProgress();
+        }
+
+        function updateTableProgress() {
+            const pct = state.tableTotal > 0 ? (state.tableFilled / state.tableTotal) * 100 : 0;
+            tableProgressFill.style.width = Math.min(pct, 100) + '%';
+            tableFilledSpan.textContent = state.tableFilled;
+            tableTotalSpan.textContent = state.tableTotal;
+        }
+
+        function finishTable() {
+            showFinalScreen('table', null, { score: state.tableFilled, total: state.tableTotal, pct: state.tableFilled /
+                    state.tableTotal, stars: 0 });
+        }
+
+        // ============================================================
+        //  ФИНАЛЬНЫЙ ЭКРАН (общий)
+        // ============================================================
+        function showFinalScreen(type, levelIdx, buildData) {
+            showScreen(finalScreen);
+
+            btnToBuild.style.display = 'none';
+            btnToTable.style.display = 'none';
+
+            let title, stats, msg, stars = 0,
+                pct = 0,
+                score = 0,
+                total = 0,
+                answers = [];
+
+            if (type === 'level') {
+                const level = LEVELS[levelIdx];
+                const result = state.levelScores[levelIdx] || { score: 0, total: level.questions.length, pct: 0, stars: 0 };
+                score = result.score;
+                total = result.total;
+                pct = result.pct;
+                stars = result.stars;
+                answers = result.answers || [];
+
+                if (pct >= 0.7) title = '🎉 Викторина пройдена!';
+                else if (pct >= 0.4) title = '💪 Хорошая работа!';
+                else title = '📚 Попробуй ещё раз!';
+
+                stats = `
+                    <span>✅ Правильно: ${score} из ${total}</span>
+                    <span>📊 ${Math.round(pct*100)}%</span>
+                `;
+
+                let msgText = '';
+                if (pct >= 1.0) msgText = '🎊 Идеально! Ты настоящий гений! 🌟';
+                else if (pct >= 0.75) msgText = '⭐ Отлично! Ты очень хорошо знаешь тему!';
+                else if (pct >= 0.5) msgText = '👍 Хорошо! Есть над чем поработать, но ты молодец!';
+                else if (pct >= 0.3) msgText = '📖 Ничего страшного! Попробуй ещё раз — у тебя получится!';
+                else msgText = '💪 Не сдавайся! С каждым разом ты будешь лучше!';
+
+                if (pct >= 0.7) {
+                    msgText += ' 🚀 Теперь переходи к составлению предложений!';
+                    btnToBuild.style.display = 'inline-block';
+                    btnToBuild.textContent = '🧩 Составить предложения';
+                } else {
+                    msgText += ' 📈 Чтобы перейти дальше, нужно набрать 70% правильных ответов. Попробуй снова!';
+                }
+                msg = msgText;
+
+                finalErrorList.innerHTML = '';
+                let hasErrors = false;
+                answers.forEach((a, i) => {
+                    if (!a.isCorrect) {
+                        hasErrors = true;
+                        const li = document.createElement('li');
+                        const q = level.questions[i];
+                        li.innerHTML = `
+                            <span class="q-text">${i+1}. ${q.q}</span>
+                            <span>→ Твой ответ: <span class="user-a">${a.selected >= 0 ? q.options[a.selected] : '—'}</span></span>
+                            <span>Правильно: <span class="correct-a">${q.options[q.correct]}</span></span>
+                        `;
+                        finalErrorList.appendChild(li);
+                    }
+                });
+                if (!hasErrors && answers.length > 0) {
+                    const li = document.createElement('li');
+                    li.textContent = '✨ Все ответы правильные! Ты молодец!';
+                    finalErrorList.appendChild(li);
+                }
+                finalErrorList.classList.remove('show');
+
+                btnRetry.onclick = () => {
+                    state.levelStars[levelIdx] = 0;
+                    state.levelDone[levelIdx] = false;
+                    state.levelScores[levelIdx] = null;
+                    for (let i = levelIdx + 1; i < LEVELS.length; i++) {
+                        state.levelUnlocked[i] = false;
+                        state.levelStars[i] = 0;
+                        state.levelDone[i] = false;
+                        state.levelScores[i] = null;
+                    }
+                    startLevel(levelIdx);
+                };
+
+            } else if (type === 'build') {
+                const d = buildData || { score: 0, total: BUILD_TASKS.length, pct: 0, stars: 0 };
+                score = d.score;
+                total = d.total;
+                pct = d.pct;
+                stars = d.stars;
+                answers = state.buildAnswers || [];
+
+                title = '🧩 Предложения составлены!';
+                stats = `
+                    <span>✅ Правильно: ${score} из ${total}</span>
+                    <span>📊 ${Math.round(pct*100)}%</span>
+                `;
+
+                let msgText = '';
+                if (pct >= 1.0) msgText = '🎊 Идеально! Ты мастер составлять предложения! 🌟';
+                else if (pct >= 0.75) msgText = '⭐ Отлично! Ты здорово справляешься!';
+                else if (pct >= 0.5) msgText = '👍 Хорошо! Потренируйся ещё немного!';
+                else msgText = '📖 Ничего страшного! Попробуй снова, у тебя всё получится!';
+                msgText += ' 🔤 Теперь переходи к таблице букв!';
+                msg = msgText;
+
+                finalErrorList.innerHTML = '';
+                let hasErrors = false;
+                answers.forEach((a, i) => {
+                    if (!a.isCorrect) {
+                        hasErrors = true;
+                        const li = document.createElement('li');
+                        const task = BUILD_TASKS[i];
+                        li.innerHTML = `
+                            <span class="q-text">${i+1}. Составь: ${task.words.join(' ')}</span>
+                            <span>→ Твой порядок: <span class="user-a">${a.selected.join(' ')}</span></span>
+                            <span>Правильно: <span class="correct-a">${a.correct.join(' ')}</span></span>
+                        `;
+                        finalErrorList.appendChild(li);
+                    }
+                });
+                if (!hasErrors && answers.length > 0) {
+                    const li = document.createElement('li');
+                    li.textContent = '✨ Все предложения составлены верно! Ты молодец!';
+                    finalErrorList.appendChild(li);
+                }
+                finalErrorList.classList.remove('show');
+
+                btnToTable.style.display = 'inline-block';
+                btnToTable.textContent = '🔤 Таблица букв';
+
+                btnRetry.onclick = () => {
+                    state.buildIndex = 0;
+                    state.buildScore = 0;
+                    state.buildAnswers = [];
+                    state.buildResults = [];
+                    state.buildDone = false;
+                    startBuild();
+                };
+
+            } else if (type === 'table') {
+                const d = buildData || { score: 0, total: 16, pct: 0, stars: 0 };
+                score = d.score;
+                total = d.total;
+                pct = d.pct;
+
+                if (pct >= 1.0) stars = 3;
+                else if (pct >= 0.75) stars = 2;
+                else if (pct >= 0.5) stars = 1;
+
+                title = '🔤 Таблица букв завершена!';
+                stats = `
+                    <span>✅ Правильно: ${score} из ${total}</span>
+                    <span>📊 ${Math.round(pct*100)}%</span>
+                `;
+
+                let msgText = '';
+                if (pct >= 1.0) msgText = '🎊 Идеально! Ты отлично знаешь буквы! 🌟';
+                else if (pct >= 0.75) msgText = '⭐ Очень хорошо! Продолжай в том же духе!';
+                else if (pct >= 0.5) msgText = '👍 Неплохо! Есть куда расти, но ты молодец!';
+                else msgText = '📖 Попробуй ещё раз, у тебя получится!';
+                msgText += ' 🎉 Все этапы пройдены! Ты супер!';
+                msg = msgText;
+
+                finalErrorList.innerHTML = '<li>✨ Ты прошёл все три этапа! Поздравляем!</li>';
+                finalErrorList.classList.remove('show');
+
+                btnRetry.onclick = () => {
+                    startTable();
+                };
+
+                btnToTable.style.display = 'none';
+                btnToBuild.style.display = 'none';
+            }
+
+            finalTitle.textContent = title;
+            finalStars.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const span = document.createElement('span');
+                span.className = `star ${i < stars ? 'filled' : ''}`;
+                span.textContent = '★';
+                finalStars.appendChild(span);
+            }
+            finalStats.innerHTML = stats;
+            const finalPhrases = [
+                'Ты большой молодец! Я горжусь тобой! 🎈',
+                'Отличная работа! Учиться — это весело! 📚',
+                'Ты сделал это! Жду тебя снова! ⭐',
+                'Каждый день ты становишься умнее! 🌟'
+            ];
+            const fp = finalPhrases[Math.floor(Math.random() * finalPhrases.length)];
+            finalMsg.textContent = msg + ' ' + fp;
+
+            btnErrors.textContent = '📝 Посмотреть ошибки';
+            btnErrors.onclick = () => {
+                finalErrorList.classList.toggle('show');
+                btnErrors.textContent = finalErrorList.classList.contains('show') ? '🙈 Скрыть ошибки' :
+                    '📝 Посмотреть ошибки';
+            };
+
+            btnBackFinal.onclick = () => {
+                showScreen(levelScreen);
+                renderLevels();
+            };
+
+            btnToBuild.onclick = () => {
+                startBuild();
+            };
+            btnToTable.onclick = () => {
+                startTable();
+            };
+
+            if (type === 'level' && pct >= 0.7) speak('Отлично! Переходи к сборке предложений.', 0.9);
+            else if (type === 'build') speak('Отлично! Теперь таблица букв.', 0.9);
+            else if (type === 'table') speak('Ты прошёл все этапы! Молодец!', 0.9);
+            else speak('Хорошая попытка! Продолжай заниматься!', 0.9);
+        }
+
+        // ============================================================
+        //  EVENT BINDINGS
+        // ============================================================
+
+        btnStart.addEventListener('click', () => {
+            showScreen(levelScreen);
+            renderLevels();
+            setStartBubble('Выбери уровень викторины, а затем пройди другие этапы! 🗺️', '🗺️');
+            speak('Выбери уровень!', 0.9);
+        });
+
+        btnBackLevels.addEventListener('click', () => {
+            clearInterval(state.timerInterval);
+            state.timerInterval = null;
+            showScreen(levelScreen);
+            renderLevels();
+        });
+
+        btnBackFinal.addEventListener('click', () => {
+            showScreen(levelScreen);
+            renderLevels();
+        });
+
+        btnNext.addEventListener('click', goToNextQuestion);
+        buildNext.addEventListener('click', goToNextBuild);
+        buildUndo.addEventListener('click', undoBuildWord);
+        buildCheck.addEventListener('click', checkBuildAnswer);
+        tableNext.addEventListener('click', finishTable);
+        tableClearBtn.addEventListener('click', clearTableSelection);
+
+        // ============================================================
+        //  KEYBOARD SHORTCUTS
+        // ============================================================
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                if (!btnNext.disabled && gameScreen.classList.contains('active')) {
+                    e.preventDefault();
+                    btnNext.click();
+                }
+                if (!buildNext.disabled && buildScreen.classList.contains('active')) {
+                    e.preventDefault();
+                    buildNext.click();
+                }
+                if (!tableNext.disabled && tableScreen.classList.contains('active')) {
+                    e.preventDefault();
+                    tableNext.click();
+                }
+                if (startScreen.classList.contains('active') && e.key === 'Enter') {
+                    btnStart.click();
+                }
+            }
+            if (e.key === 'z' && buildScreen.classList.contains('active')) {
+                if (!buildUndo.disabled) buildUndo.click();
+            }
+        });
+
+        // ============================================================
+        //  INIT
+        // ============================================================
+        setStartBubble('Привет! Я Яша. Пройди все три этапа! 🎈', '🎈');
+        showScreen(startScreen);
+
+        if (window.speechSynthesis) {
+            window.speechSynthesis.getVoices();
+        }
+
+        console.log('📖 Слово-предложение — три этапа с уменьшенными элементами таблицы.');
+        console.log(`🎮 Уровней викторины: ${LEVELS.length}, заданий на сборку: ${BUILD_TASKS.length}, таблица 4x4.`);
+    </script>
+</body>
+</html>
